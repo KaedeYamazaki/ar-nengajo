@@ -2,39 +2,51 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>AR年賀状</title>
+  <!-- 丸ゴシック M PLUS Rounded 1c（SIL Open Font License） -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c&display=swap">
+  <style>
+    body { margin: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #overlay { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: flex; flex-direction: column;
+               justify-content: space-between; align-items: center; padding: 8vh 0 10vh; box-sizing: border-box; text-align: center; }
+    #sub { margin-top: 12px; }
+    #again { pointer-events: auto; margin-top: 12px; padding: 12px 36px; background: none; border: 0; } /* 押せる範囲は広めにする */
+  </style>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="./battle.js"></script>
+  <script src="./sound.js"></script>
+  <script src="./decor.js"></script>
+  <script src="./psx.js"></script>
+  <script src="./text.js"></script>
+  <script src="./game.js"></script>
 </head>
 <body>
-  <!-- 浮かぶ文字 -->
-  <canvas id="float" width="1024" height="224" style="display:none"></canvas>
+  <div id="overlay">
+    <div><div id="message"></div><div id="sub"></div></div>
+    <div><div id="hint"></div><button id="again" hidden>もう一回</button></div>
+  </div>
   <script>
-    const g = document.getElementById('float').getContext('2d');
-    g.font = 'bold 104px sans-serif'; g.textAlign = 'center';
-    g.lineWidth = 20; g.strokeStyle = '#fff'; g.fillStyle = '#a32d2d';
-    g.strokeText('あけましておめでとう', 512, 160, 1000);
-    g.fillText('あけましておめでとう', 512, 160, 1000);
+    // URL の末尾に ?preview を付けると、カメラと年賀状なしで PC でも遊べる
+    const preview = new URLSearchParams(location.search).has('preview');
+    // 土俵の傾き。90 にすると、紙を机に置いたときに地面が紙と平行になる
+    const TILT = 28;
+    const ar = preview ? '' : 'mindar-image="imageTargetSrc: ./targets.mind; uiScanning: no"';
+    const camera = '<a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>';
+    const target = preview ? 'position="0 0 -1.9"' : 'mindar-image-target="targetIndex: 0"';
+    document.body.insertAdjacentHTML('beforeend',
+      `<a-scene ${ar} renderer="antialias: false" ${preview ? 'background="color: #7d93a8"' : ''} vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+         ${camera}
+         <a-entity ${target}>
+           <a-entity position="0 -0.12 0.08" rotation="${TILT} 0 0"><a-entity id="game"></a-entity></a-entity>
+         </a-entity>
+       </a-scene>`);
+    const game = document.getElementById('game');
+    // targetFound / targetLost は、mindar-image-target を付けた要素に届くので、game に中継する
+    const anchor = game.parentElement.parentElement;
+    ['targetFound', 'targetLost'].forEach(n => anchor.addEventListener(n, () => game.emit(n, null, false)));
+    game.setAttribute('hitsuji-goma', '');
   </script>
-
-  <a-scene mindar-image="imageTargetSrc: ./targets.mind;"
-           vr-mode-ui="enabled: false"
-           device-orientation-permission-ui="enabled: false">
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-    <a-entity mindar-image-target="targetIndex: 0">
-      <!-- 紙の上の影（浮遊感を出す）。絵より後に書くと絵の透明部分に隠れるので、必ず先に書く -->
-      <a-circle radius="0.25" position="0 -0.3 0.01" scale="1 0.35 1"
-                material="color: #000; opacity: 0.25; transparent: true; shader: flat"></a-circle>
-      <!-- z が大きいほど紙から手前に浮く（1 = 年賀状の横幅）。羊と文字をまとめてゆらす -->
-      <a-entity position="0 0 0.35"
-                animation="property: position; to: 0 0 0.5; dir: alternate; loop: true; dur: 1200; easing: easeInOutSine">
-        <a-plane width="0.9" height="0.197" position="0 0.31 0"
-                 material="src: #float; transparent: true; shader: flat; side: double"></a-plane>
-        <!-- 羊の3Dモデル。rotation の2つ目の数字で体の向きが変わる -->
-        <a-entity gltf-model="url(./sheep.glb)" position="0 -0.28 0" rotation="12 -40 0" scale="0.28 0.28 0.28"></a-entity>
-      </a-entity>
-    </a-entity>
-  </a-scene>
 </body>
 </html>
