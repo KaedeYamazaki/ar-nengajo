@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>AR年賀状</title>
+  <!-- 丸ゴシック M PLUS Rounded 1c（SIL Open Font License） -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c&display=swap">
+  <style>
+    body { margin: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #overlay { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: flex; flex-direction: column;
+               justify-content: space-between; align-items: center; padding: 8vh 0 10vh; box-sizing: border-box; text-align: center; }
+    #sub { margin-top: 12px; }
+    #again { pointer-events: auto; margin-top: 12px; padding: 12px 36px; background: none; border: 0; } /* 押せる範囲は広めにする */
+  </style>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="./battle.js"></script>
+  <script src="./sound.js"></script>
+  <script src="./decor.js"></script>
+  <script src="./psx.js"></script>
+  <script src="./text.js"></script>
+  <script src="./game.js"></script>
+</head>
+<body>
+  <div id="overlay">
+    <div><div id="message"></div><div id="sub"></div></div>
+    <div><div id="hint"></div><button id="again" hidden>もう一回</button></div>
+  </div>
+  <script>
+    // URL の末尾に ?preview を付けると、カメラと年賀状なしで PC でも遊べる
+    const preview = new URLSearchParams(location.search).has('preview');
+    // 土俵の傾き。90 にすると、紙を机に置いたときに地面が紙と平行になる
+    const TILT = 28;
+    const ar = preview ? '' : 'mindar-image="imageTargetSrc: ./targets.mind; uiScanning: no"';
+    const camera = '<a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>';
+    const target = preview ? 'position="0 0 -1.9"' : 'mindar-image-target="targetIndex: 0"';
+    document.body.insertAdjacentHTML('beforeend',
+      `<a-scene ${ar} renderer="antialias: false" ${preview ? 'background="color: #7d93a8"' : ''} vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+         ${camera}
+         <a-entity ${target}>
+           <a-entity position="0 -0.12 0.08" rotation="${TILT} 0 0"><a-entity id="game"></a-entity></a-entity>
+         </a-entity>
+       </a-scene>`);
+    const game = document.getElementById('game');
+    // targetFound / targetLost は、mindar-image-target を付けた要素に届くので、game に中継する
+    const anchor = game.parentElement.parentElement;
+    ['targetFound', 'targetLost'].forEach(n => anchor.addEventListener(n, () => game.emit(n, null, false)));
+    game.setAttribute('hitsuji-goma', '');
+  </script>
+</body>
+</html>
